@@ -229,6 +229,12 @@ export class StremThruTorzAPI extends BaseDataSource<StremThruSettings> {
       );
     }
 
+    // Some stores (e.g. premiumize) return an empty path for files at the torrent root.
+    // File validation parses the path, so give root files the same `/<name>` path the cache check reports.
+    for (const file of data.files) {
+      file.path ||= `/${file.name}`;
+    }
+
     return data;
   }
 
