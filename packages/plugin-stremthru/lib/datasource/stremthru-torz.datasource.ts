@@ -25,6 +25,18 @@ import type { URL } from "node:url";
 
 const storeNameHeader = "x-stremthru-store-name";
 
+/**
+ * Some stores (e.g. premiumize) return an empty path for files at the torrent root.
+ * File validation parses the path, so give those files a `/<name>` path.
+ */
+function fillRootFilePaths(files: DebridFile[]) {
+  for (const file of files) {
+    file.path ||= `/${file.name}`;
+  }
+
+  return files;
+}
+
 class StremThruTorzAPIError extends Error {
   public override name = "StremThruTorzAPIError";
 }
@@ -229,11 +241,7 @@ export class StremThruTorzAPI extends BaseDataSource<StremThruSettings> {
       );
     }
 
-    // Some stores (e.g. premiumize) return an empty path for files at the torrent root.
-    // File validation parses the path, so give root files the same `/<name>` path the cache check reports.
-    for (const file of data.files) {
-      file.path ||= `/${file.name}`;
-    }
+    fillRootFilePaths(data.files);
 
     return data;
   }
@@ -293,7 +301,7 @@ export class StremThruTorzAPI extends BaseDataSource<StremThruSettings> {
         continue;
       }
 
-      result[item.hash] = item.files;
+      result[item.hash] = fillRootFilePaths(item.files);
     }
 
     return result;

@@ -57,3 +57,48 @@ it("gives files at the torrent root a path built from their name", async ({
     },
   });
 });
+
+it("gives cached files at the torrent root a path built from their name", async ({
+  dataSourceMap,
+  server,
+  plugin,
+  settings,
+  logger,
+}) => {
+  server.use(
+    http.get("**/v0/store/torz/check", () =>
+      HttpResponse.json({
+        data: {
+          items: [
+            {
+              hash: "4ab781c1e1dd3d683b84835801eabb9058f8625c",
+              status: "cached",
+              files: [{ name: "Show.S01E02.1080p.mkv", path: "", size: 100 }],
+            },
+          ],
+        },
+      }),
+    ),
+  );
+
+  const cacheCheckHook =
+    plugin.hooks["riven.media-item.download.cache-check-requested"];
+
+  expect.assert(cacheCheckHook);
+
+  const response = await cacheCheckHook({
+    dataSources: dataSourceMap,
+    event: {
+      infoHashes: ["4ab781c1e1dd3d683b84835801eabb9058f8625c"],
+      provider: "premiumize",
+    },
+    logger,
+    settings,
+  });
+
+  expect(response).toMatchObject({
+    "4ab781c1e1dd3d683b84835801eabb9058f8625c": [
+      { path: "/Show.S01E02.1080p.mkv" },
+    ],
+  });
+});
